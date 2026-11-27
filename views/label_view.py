@@ -160,6 +160,10 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
                 <span class="lbl">LỚP/NGÀNH:</span> {lop_nganh}
             </div>
 
+            <div class="field-item" style="margin-top: 6px;">
+                <span class="lbl">GIẢNG VIÊN:</span> {giang_vien}
+            </div>
+
             <div class="field-item" style="margin-top: 8px;">
                 <span class="lbl">MÔN THI:</span> <span style="text-transform: uppercase;"><b>{mon_thi}</b></span>
             </div>
@@ -217,10 +221,6 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
 
             <div class="field-item" style="margin-top: 6px;">
                 <span class="lbl">LỚP/NGÀNH:</span> {lop_nganh}
-            </div>
-
-            <div class="field-item" style="margin-top: 6px;">
-                <span class="lbl">GIẢNG VIÊN:</span> {giang_vien}
             </div>
 
             <div class="row-flex" style="margin-top: 6px;">
