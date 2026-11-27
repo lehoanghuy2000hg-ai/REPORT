@@ -11,16 +11,6 @@ except Exception:
     WEASYPRINT_AVAILABLE = False
 
 def map_excel_columns_for_labels(df_raw):
-    """
-    Trích xuất và map chính xác tiêu đề cột từ file Excel Lịch thi UIS gốc:
-    - KHÓA -> Khóa học
-    - GIỜ THI -> Giờ BĐ
-    - HÌNH THỨC THI -> HT Thi
-    - MÔN THI -> Tên HP
-    - MÃ LỚP HỌC PHẦN -> Cột C (Lớp HP)
-    - LỚP/NGÀNH -> Cột K (Lớp SV), nếu trống lấy Ngành học
-    - SỐ LƯỢNG ĐỀ THI -> #SV dự thi / #SV Thi
-    """
     if df_raw is None or df_raw.empty:
         return pd.DataFrame()
 
@@ -31,11 +21,13 @@ def map_excel_columns_for_labels(df_raw):
     for _, row in df.iterrows():
         # 1. Khóa
         khoa = str(row.get("Khóa học", row.get("Khóa", ""))).strip()
-        if khoa.lower() in ["nan", "none"]: khoa = ""
+        if khoa.lower() in ["nan", "none"]:
+            khoa = ""
 
         # 2. Hệ / Bậc
         he_bac = str(row.get("Bậc ĐT", row.get("Hệ/Bậc", "Đại học (KSV)"))).strip()
-        if he_bac.lower() in ["nan", "none"] or not he_bac: he_bac = "Đại học (KSV)"
+        if he_bac.lower() in ["nan", "none"] or not he_bac:
+            he_bac = "Đại học (KSV)"
 
         # 3. Ngày thi
         ngay_raw = str(row.get("Ngày thi", row.get("Ngày KT", ""))).strip()
@@ -46,7 +38,7 @@ def map_excel_columns_for_labels(df_raw):
         else:
             ngay_thi = ngay_clean if ngay_clean.lower() not in ["nan", "none"] else ""
 
-        # 4. Giờ thi (Giờ BĐ)
+        # 4. Giờ thi
         gio_raw = str(row.get("Giờ BĐ", row.get("Giờ thi", ""))).strip()
         gio_thi = gio_raw if gio_raw.lower() not in ["nan", "none"] else ""
 
@@ -62,13 +54,15 @@ def map_excel_columns_for_labels(df_raw):
 
         # 7. Môn thi (Tên HP)
         mon_thi = str(row.get("Tên HP", row.get("Môn thi", row.get("Tên học phần", "")))).strip()
-        if mon_thi.lower() in ["nan", "none"]: mon_thi = ""
+        if mon_thi.lower() in ["nan", "none"]:
+            mon_thi = ""
 
         # 8. Mã lớp học phần (Cột C: Lớp HP)
         ma_lop_hp = str(row.get("Lớp HP", row.get("Mã lớp HP", ""))).strip()
-        if ma_lop_hp.lower() in ["nan", "none"]: ma_lop_hp = ""
+        if ma_lop_hp.lower() in ["nan", "none"]:
+            ma_lop_hp = ""
 
-        # 9. Lớp/Ngành -> Dữ liệu từ cột K (Lớp SV)
+        # 9. Lớp/Ngành -> Cột K (Lớp SV)
         lop_sv = str(row.get("Lớp SV", "")).strip()
         if lop_sv and lop_sv.lower() not in ["nan", "none"]:
             lop_nganh = lop_sv
@@ -78,9 +72,19 @@ def map_excel_columns_for_labels(df_raw):
                 lop_nganh = nganh
             else:
                 lop_nganh = ma_lop_hp
-        if lop_nganh.lower() in ["nan", "none"]: lop_nganh = ""
+        if lop_nganh.lower() in ["nan", "none"]:
+            lop_nganh = ""
 
-        # 10. Sĩ số / Số lượng đề thi
+        # 10. Giảng viên (Cột AG - Chỉ số cột 32 trong Excel)
+        gv_val = ""
+        if len(row) > 32:
+            gv_val = str(row.iloc[32]).strip()
+        if not gv_val or gv_val.lower() in ["nan", "none"]:
+            gv_val = str(row.get("Giảng viên", "")).strip()
+        if gv_val.lower() in ["nan", "none"]:
+            gv_val = ""
+
+        # 11. Sĩ số / Số lượng đề thi
         sl_raw = str(row.get("#SV dự thi", row.get("#SV Thi", row.get("SLSV", "")))).strip().replace(".0", "")
         if sl_raw.isdigit():
             slsv = sl_raw
@@ -95,6 +99,7 @@ def map_excel_columns_for_labels(df_raw):
             "Phòng thi": phong_thi,
             "Hình thức thi": hinh_thuc,
             "Lớp/Ngành": lop_nganh,
+            "Giảng viên": gv_val,
             "Môn thi": mon_thi,
             "Mã lớp học phần": ma_lop_hp,
             "SLSV": slsv
@@ -103,7 +108,6 @@ def map_excel_columns_for_labels(df_raw):
     return pd.DataFrame(processed_rows)
 
 def generate_pdf_html(rows_list, report_type="tui_bai"):
-    """Tạo HTML/CSS chuẩn khổ A4 kèm nút bấm In trực tiếp góc trên"""
     is_tui_bai = (report_type == "tui_bai")
     
     labels_html = ""
@@ -115,14 +119,14 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
         gio_thi = str(row.get("Giờ thi", ""))
         hinh_thuc = str(row.get("Hình thức thi", ""))
         lop_nganh = str(row.get("Lớp/Ngành", ""))
+        giang_vien = str(row.get("Giảng viên", ""))
         mon_thi = str(row.get("Môn thi", ""))
         ma_lop_hp = str(row.get("Mã lớp học phần", ""))
         slsv = str(row.get("SLSV", ""))
 
         if is_tui_bai:
-            # ---------------- MẪU TÚI ĐỰNG BÀI THI ----------------
             title_text = "TÚI ĐỰNG BÀI THI THI KẾT THÚC HỌC PHẦN - LẦN 1"
-            box_content = f"""
+            box_content = """
             <div class="box-border" style="margin-top: 8px;">
                 <div class="row-flex">
                     <div class="col"><span class="lbl">SỐ BÀI:</span> ..........</div>
@@ -157,7 +161,7 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
             </div>
 
             <div class="field-item" style="margin-top: 8px;">
-                <span class="lbl">TÊN HỌC PHẦN:</span> <span style="text-transform: uppercase;"><b>{mon_thi}</b></span>
+                <span class="lbl">MÔN THI:</span> <span style="text-transform: uppercase;"><b>{mon_thi}</b></span>
             </div>
 
             <div class="field-item" style="margin-top: 6px;">
@@ -181,7 +185,6 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
             </div>
             """
         else:
-            # ---------------- MẪU TÚI ĐỰNG ĐỀ THI ----------------
             title_text = "TÚI ĐỰNG ĐỀ THI THI KẾT THÚC HỌC PHẦN - LẦN 1"
             box_content = f"""
             <div class="box-border" style="margin-top: 10px;">
@@ -214,6 +217,10 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
 
             <div class="field-item" style="margin-top: 6px;">
                 <span class="lbl">LỚP/NGÀNH:</span> {lop_nganh}
+            </div>
+
+            <div class="field-item" style="margin-top: 6px;">
+                <span class="lbl">GIẢNG VIÊN:</span> {giang_vien}
             </div>
 
             <div class="row-flex" style="margin-top: 6px;">
@@ -334,7 +341,7 @@ def generate_pdf_html(rows_list, report_type="tui_bai"):
     </head>
     <body>
         <div class="no-print" style="text-align: center;">
-            <button class="btn-print" onclick="window.print()">🖨️ IN NHÃN</button>
+            <button class="btn-print" onclick="window.print()">🖨️ IN NHÃN / LƯU THẲNG RA FILE PDF (A4)</button>
         </div>
         {labels_html}
     </body>
@@ -404,7 +411,7 @@ def render_label_tab():
                     try:
                         pdf_bytes = HTML(string=html_content).write_pdf()
                         st.download_button(
-                            label=f"📥 TẢI FILE PDF - {'TÚI BÀI THI' if type_key == 'tui_bai' else 'TÚI ĐỀ THI'}",
+                            label=f"📥 TẢI FILE PDF TRỰC TIẾP (.PDF) - {'TÚI BÀI THI' if type_key == 'tui_bai' else 'TÚI ĐỀ THI'}",
                             data=pdf_bytes,
                             file_name=pdf_filename,
                             mime="application/pdf",
